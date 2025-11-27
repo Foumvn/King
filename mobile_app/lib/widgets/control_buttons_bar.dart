@@ -1,85 +1,119 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/projection_provider.dart';
 
 class ControlButtonsBar extends StatelessWidget {
-  final bool isPlaying;
   final VoidCallback onPlay;
   final VoidCallback onPause;
   final VoidCallback onStop;
   final VoidCallback onNext;
   final VoidCallback onPrevious;
+  final VoidCallback onRandom;
 
   const ControlButtonsBar({
     super.key,
-    required this.isPlaying,
     required this.onPlay,
     required this.onPause,
     required this.onStop,
     required this.onNext,
     required this.onPrevious,
+    required this.onRandom,
   });
 
   @override
   Widget build(BuildContext context) {
+    final projectionProvider = Provider.of<ProjectionProvider>(context);
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(16),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          // Previous Button
-          _buildIconButton(
-            context,
+          _ControlButton(
+            icon: Icons.shuffle_rounded,
+            onPressed: onRandom,
+            tooltip: 'Diaporama aléatoire',
+          ),
+          _ControlButton(
             icon: Icons.skip_previous_rounded,
             onPressed: onPrevious,
-            size: 48,
+            tooltip: 'Précédent',
           ),
-          const SizedBox(width: 16),
-
-          // Play/Pause Button
-          _buildIconButton(
-            context,
-            icon: isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
-            onPressed: isPlaying ? onPause : onPlay,
-            size: 64,
-            color: Colors.white,
-          ),
-          const SizedBox(width: 16),
-
-          // Next Button
-          _buildIconButton(
-            context,
+          if (projectionProvider.isPlaying)
+            _ControlButton(
+              icon: Icons.pause_rounded,
+              onPressed: onPause,
+              tooltip: 'Pause',
+              isPrimary: true,
+            )
+          else
+            _ControlButton(
+              icon: Icons.play_arrow_rounded,
+              onPressed: onPlay,
+              tooltip: 'Play',
+              isPrimary: true,
+            ),
+          _ControlButton(
             icon: Icons.skip_next_rounded,
             onPressed: onNext,
-            size: 48,
+            tooltip: 'Suivant',
+          ),
+          _ControlButton(
+            icon: Icons.stop_rounded,
+            onPressed: onStop,
+            tooltip: 'Stop',
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildIconButton(
-    BuildContext context, {
-    required IconData icon,
-    required VoidCallback onPressed,
-    required double size,
-    Color? color,
-  }) {
+class _ControlButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onPressed;
+  final String tooltip;
+  final bool isPrimary;
+
+  const _ControlButton({
+    required this.icon,
+    required this.onPressed,
+    required this.tooltip,
+    this.isPrimary = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return IconButton(
-      icon: Icon(
-        icon,
-        size: size,
-        color: color ?? Colors.white.withOpacity(0.8),
-      ),
       onPressed: onPressed,
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.white.withOpacity(0.2),
-        shape: const CircleBorder(),
-        padding: EdgeInsets.zero,
-        minimumSize: Size(size, size),
+      icon: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isPrimary
+              ? Theme.of(context).colorScheme.primary
+              : Theme.of(context).colorScheme.surfaceVariant,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          icon,
+          color: isPrimary
+              ? Theme.of(context).colorScheme.onPrimary
+              : Theme.of(context).colorScheme.onSurfaceVariant,
+          size: 24,
+        ),
       ),
+      tooltip: tooltip,
     );
   }
 }

@@ -1,257 +1,130 @@
 import 'package:flutter/material.dart';
 import '../models/media_file_model.dart';
-import '../widgets/control_buttons_bar.dart';
 
 class PreviewCard extends StatelessWidget {
-  final List<MediaFileModel> mediaFiles;
   final MediaFileModel? currentMedia;
-  final int currentIndex;
-  final bool isPlaying;
-  final Function(MediaFileModel) onMediaTap;
-  final VoidCallback onPlay;
-  final VoidCallback onPause;
-  final VoidCallback onStop;
-  final VoidCallback onNext;
-  final VoidCallback onPrevious;
+  final String? groupName;
+  final bool isConnected;
 
   const PreviewCard({
     super.key,
-    required this.mediaFiles,
-    required this.currentMedia,
-    required this.currentIndex,
-    required this.isPlaying,
-    required this.onMediaTap,
-    required this.onPlay,
-    required this.onPause,
-    required this.onStop,
-    required this.onNext,
-    required this.onPrevious,
+    this.currentMedia,
+    this.groupName,
+    this.isConnected = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        // Current Media Preview
-        Expanded(
-          child: Container(
-            width: double.infinity,
-            margin: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.3),
-                width: 2,
-              ),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: _buildCurrentMedia(),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        // Media Title
-        if (currentMedia != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              currentMedia!.name,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-              textAlign: Center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        const SizedBox(height: 8),
-        // Progress indicator for current position
-        if (currentMedia != null && currentMedia!.duration != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: LinearProgressIndicator(
-              value: _getProgress(),
-              backgroundColor: Colors.white.withOpacity(0.3),
-              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-            ),
-          ),
-        const SizedBox(height: 24),
-        // Control Buttons
-        ControlButtonsBar(
-          isPlaying: isPlaying,
-          onPlay: onPlay,
-          onPause: onPause,
-          onStop: onStop,
-          onNext: onNext,
-          onPrevious: onPrevious,
-        ),
-        const SizedBox(height: 16),
-        // Media List
-        Container(
-          height: 80,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: mediaFiles.length,
-            itemBuilder: (context, index) {
-              final media = mediaFiles[index];
-              return GestureDetector(
-                onTap: () => onMediaTap(media),
-                child: Container(
-                  width: 60,
-                  margin: const EdgeInsets.only(right: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: media == currentMedia
-                          ? Colors.white
-                          : Colors.white.withOpacity(0.3),
-                      width: media == currentMedia ? 2 : 1,
-                    ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: _buildMediaThumbnail(media),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCurrentMedia() {
-    if (currentMedia == null) {
-      return Container(
-        color: Colors.grey[900],
-        child: const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.tv_off_rounded, color: Colors.white54, size: 64),
-              SizedBox(height: 16),
-              Text(
-                'Aucun média sélectionné',
-                style: TextStyle(color: Colors.white54, fontSize: 16),
-              ),
+    return Card(
+      elevation: 8,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Theme.of(context).colorScheme.surface,
+              Theme.of(context).colorScheme.surfaceVariant,
             ],
           ),
         ),
-      );
-    }
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // Media content
-        _buildMediaContent(currentMedia!),
-        // Overlay with info
-        Positioned(
-          top: 16,
-          left: 16,
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.7),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Icon(
-                  currentMedia!.type == MediaType.image
-                      ? Icons.image_rounded
-                      : Icons.video_library_rounded,
-                  color: Colors.white,
-                  size: 16,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${currentIndex + 1}/${mediaFiles.length}',
-                  style: const TextStyle(
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: isConnected ? Colors.green : Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isConnected ? Icons.check_rounded : Icons.close_rounded,
                     color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    size: 16,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  isConnected ? 'Connecté à la TV' : 'Déconnecté',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
             ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMediaContent(MediaFileModel media) {
-    if (media.thumbnailPath != null) {
-      return Image.network(
-        media.thumbnailPath!,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) {
-          return _buildPlaceholder();
-        },
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Container(
-            color: Colors.grey[800],
-            child: Center(
-              child: CircularProgressIndicator(
-                value: loadingProgress.expectedTotalBytes != null
-                    ? loadingProgress.cumulativeBytesLoaded /
-                        (loadingProgress.expectedTotalBytes ?? 1)
-                    : null,
-                color: Colors.white,
+            const SizedBox(height: 16),
+            if (currentMedia != null) ...[
+              Container(
+                height: 200,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                ),
+                child: Center(
+                  child: Icon(
+                    currentMedia!.type == MediaType.image
+                        ? Icons.image_rounded
+                        : Icons.videocam_rounded,
+                    size: 60,
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  ),
+                ),
               ),
-            ),
-          );
-        },
-      );
-    }
-    return _buildPlaceholder();
-  }
-
-  Widget _buildMediaThumbnail(MediaFileModel media) {
-    if (media.thumbnailPath != null) {
-      return Image.network(
-        media.thumbnailPath!,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) {
-          return _buildPlaceholder();
-        },
-      );
-    }
-    return _buildPlaceholder();
-  }
-
-  Widget _buildPlaceholder() {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.blue[800]!,
-            Colors.purple[800]!,
+              const SizedBox(height: 12),
+              Text(
+                currentMedia!.name,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (groupName != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Groupe: $groupName',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                  ),
+                ),
+              ],
+            ] else ...[
+              Container(
+                height: 200,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: Theme.of(context).colorScheme.surfaceVariant,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.tv_rounded,
+                      size: 60,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Aucun média affiché',
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
-      child: Icon(
-        Icons.tv_rounded,
-        color: Colors.white.withOpacity(0.7),
-        size: 24,
-      ),
     );
-  }
-
-  double _getProgress() {
-    if (currentMedia == null || currentMedia!.duration == null) return 0.0;
-
-    // This is a mock progress - in a real app you'd track actual playback progress
-    return 0.3; // 30% progress for demo
   }
 }

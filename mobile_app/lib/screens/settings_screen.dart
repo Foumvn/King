@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import '../providers/websocket_service.dart';
 import '../widgets/app_header.dart';
-import '../widgets/empty_state_widget.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -11,144 +9,198 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final TextEditingController _serverUrlController = TextEditingController();
-  bool _isConnected = false;
-  WebSocketService? _websocketService;
+  final TextEditingController _serverUrlController = TextEditingController(
+    text: 'ws://localhost:8080',
+  );
+  final TextEditingController _slideshowIntervalController = TextEditingController(
+    text: '5',
+  );
 
-  @override
-  void initState() {
-    super.initState();
-    _serverUrlController.text = 'ws://localhost:8080';
-  }
-
-  @override
-  void dispose() {
-    _websocketService?.disconnect();
-    _serverUrlController.dispose();
-    super.dispose();
-  }
+  bool _darkMode = true;
+  int _gridSize = 3;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        title: const Text('Paramètres'),
-      ),
-      body: Column(
-        children: [
-          const AppHeader(
-            title: 'Configuration Serveur',
-            showBackButton: false,
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _serverUrlController,
-                  decoration: const InputDecoration(
-                    labelText: 'URL du serveur WebSocket',
-                    border: OutlineInputBorder(),
-                    hintText: 'ws://localhost:8080',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: _isConnected ? _disconnect : _connect,
-                        child: Text(_isConnected ? 'Se déconnecter' : 'Se connecter'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+      body: SafeArea(
+        child: Column(
+          children: [
+            AppHeader(
+              title: 'Paramètres',
+              showBackButton: true,
             ),
-          ),
-          const SizedBox(height: 24),
-          const AppHeader(
-            title: 'À propos',
-            showBackButton: false,
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.info_rounded),
-                    title: const Text('Version'),
-                    subtitle: const Text('1.0.0'),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _buildSectionHeader('Connexion'),
+                  _buildTextField(
+                    controller: _serverUrlController,
+                    label: 'URL du serveur WebSocket',
+                    icon: Icons.link_rounded,
                   ),
-                ),
-                Card(
-                  child: ListTile(
-                    leading: const Icon.code_rounded,
-                    title: const Text('Développé par'),
-                    subtitle: const Text('TV Controller Team'),
+                  const SizedBox(height: 24),
+                  _buildSectionHeader('Apparence'),
+                  _buildSwitchSetting(
+                    title: 'Mode sombre',
+                    value: _darkMode,
+                    onChanged: (value) => setState(() => _darkMode = value),
+                    icon: Icons.dark_mode_rounded,
                   ),
-                ),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.privacy_tip_rounded),
-                    title: const Text('Politique de confidentialité'),
-                    onTap: () {
-                      // TODO: Ajouter politique de confidentialité
-                    },
+                  _buildListTileSetting(
+                    title: 'Taille de la grille',
+                    subtitle: '$_gridSize colonnes',
+                    icon: Icons.grid_view_rounded,
+                    onTap: _showGridSizeDialog,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 24),
+                  _buildSectionHeader('Diaporama'),
+                  _buildTextField(
+                    controller: _slideshowIntervalController,
+                    label: 'Intervalle (secondes)',
+                    icon: Icons.timer_rounded,
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 24),
+                  _buildSectionHeader('À propos'),
+                  _buildAboutCard(),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Future<void> _connect() async {
-    if (_serverUrlController.text.trim().isNotEmpty) {
-      setState(() {
-        _websocketService = WebSocketService(_serverUrlController.text.trim());
-        _isConnected = false;
-      });
-
-      final connected = await _websocketService!.connect();
-      if (mounted) {
-        setState(() {
-          _isConnected = connected;
-        });
-
-        if (connected) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Connecté au serveur !')),
-          );
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Échec de la connexion au serveur')),
-          );
-        }
-      }
-    }
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
   }
 
-  void _disconnect() {
-    _websocketService?.disconnect();
-    setState(() {
-      _isConnected = false;
-      _websocketService = null;
-    });
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    TextInputType? keyboardType,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
 
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Déconnecté du serveur')),
-      );
-    }
+  Widget _buildSwitchSetting({
+    required String title,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+    required IconData icon,
+  }) {
+    return Card(
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        trailing: Switch(
+          value: value,
+          onChanged: onChanged,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildListTileSetting({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Card(
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        onTap: onTap,
+        trailing: const Icon(Icons.chevron_right_rounded),
+      ),
+    );
+  }
+
+  void _showGridSizeDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Taille de la grille'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [2, 3, 4]
+              .map(
+                (size) => RadioListTile<int>(
+                  title: Text('$size colonnes'),
+                  value: size,
+                  groupValue: _gridSize,
+                  onChanged: (value) {
+                    setState(() {
+                      _gridSize = value!;
+                    });
+                    Navigator.of(context).pop();
+                  },
+                ),
+              )
+              .toList(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAboutCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'TV Controller',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Version 1.0.0',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Application de contrôle TV moderne',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _serverUrlController.dispose();
+    _slideshowIntervalController.dispose();
+    super.dispose();
   }
 }

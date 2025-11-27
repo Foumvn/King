@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
 class EmptyStateWidget extends StatelessWidget {
-  final IconData icon;
   final String title;
-  final String message;
-  final String actionText;
-  final VoidCallback onAction;
+  final String description;
+  final String buttonText;
+  final VoidCallback onButtonPressed;
+  final IconData icon;
 
   const EmptyStateWidget({
     super.key,
-    required this.icon,
     required this.title,
-    required this.message,
-    required this.actionText,
-    required this.onAction,
+    required this.description,
+    required this.buttonText,
+    required this.onButtonPressed,
+    this.icon = Icons.add_rounded,
   });
 
   @override
@@ -24,55 +24,38 @@ class EmptyStateWidget extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Icon with container
             Container(
-              width: 120,
-              height: 120,
+              padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(24),
+                color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.5),
+                shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
-                size: 64,
-                color: Theme.of(context).colorScheme.primary,
+                size: 48,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 24),
-            // Title
             Text(
               title,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onSurface,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 12),
-            // Message
+            const SizedBox(height: 8),
             Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+              description,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
               ),
               textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 32),
-            // Action button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: onAction,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(actionText),
-              ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: onButtonPressed,
+              child: Text(buttonText),
             ),
           ],
         ),
