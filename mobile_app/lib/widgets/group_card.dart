@@ -1,0 +1,1 @@
+// Group Card Widget for King App
